@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BP Care - บันทึกค่าความดันโลหิต</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --high: #ea580c;
+      --crit: #dc2626;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 14px 48px;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary), #14b8a6);
+      color: #fff;
+      padding: 20px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.18);
+    }
+
+    .header h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    .header p { margin: 0; font-size: 0.9rem; opacity: 0.92; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 1.2rem; font-weight: 700; color: var(--primary-dark); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 1rem;
+      background: #fff;
+    }
+
+    .live-badge {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--primary-dark); }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bp-num { font-size: 1.1rem; font-weight: 700; }
+    .meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .tag {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tag-ok { background: #dcfce7; color: var(--ok); }
+    .tag-warn { background: #fef3c7; color: var(--warn); }
+    .tag-high { background: #ffedd5; color: var(--high); }
+    .tag-crit { background: #fee2e2; color: var(--crit); }
+
+    .del-btn {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      background: #f1f5f9;
+      color: #475569;
+      margin-top: 6px;
+    }
+    .del-btn:hover { background: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>BP Care</h1>
+      <p>บันทึกและติดตามความดันโลหิตประจำวัน</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box">
+        <div class="stat-label">เฉลี่ยตัวบน</div>
+        <div class="stat-val" id="avgSys">-</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">เฉลี่ยตัวล่าง</div>
+        <div class="stat-val" id="avgDia">-</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">เฉลี่ยชีพจร</div>
+        <div class="stat-val" id="avgPul">-</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>บันทึกค่าความดันใหม่</h2>
+      <div class="row">
+        <div>
+          <label for="sys">ตัวบน (Systolic)</label>
+          <input type="number" id="sys" placeholder="เช่น 118" min="50" max="300" />
+        </div>
+        <div>
+          <label for="dia">ตัวล่าง (Diastolic)</label>
+          <input type="number" id="dia" placeholder="เช่น 76" min="30" max="200" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="pul">ชีพจร (ครั้ง/นาที)</label>
+          <input type="number" id="pul" placeholder="เช่น 72" min="30" max="250" />
+        </div>
+        <div>
+          <label for="period">ช่วงเวลา</label>
+          <select id="period">
+            <option value="ช่วงเช้า">ช่วงเช้า</option>
+            <option value="ช่วงเย็น">ช่วงเย็น</option>
+            <option value="อื่นๆ">อื่นๆ</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="note">อาการร่วม / หมายเหตุ</label>
+        <input type="text" id="note" placeholder="เช่น พักผ่อนเพียงพอ, หลังนั่งพัก 5 นาที" />
+      </div>
+
+      <div class="live-badge" id="liveResult" style="margin-top: 12px;">
+        กรอกค่าตัวบนและตัวล่างเพื่อดูผลการแปลผลเบื้องต้น
+      </div>
+
+      <button onclick="addRecord()">บันทึกข้อมูล</button>
+    </div>
+
+    <div class="card">
+      <h2>ประวัติการบันทึก</h2>
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "bp_care_records_v1";
+    const sysInput = document.getElementById("sys");
+    const diaInput = document.getElementById("dia");
+    const pulInput = document.getElementById("pul");
+    const periodInput = document.getElementById("period");
+    const noteInput = document.getElementById("note");
+    const liveResult = document.getElementById("liveResult");
+    const historyList = document.getElementById("historyList");
+
+    function classifyBP(sys, dia) {
+      if (!sys || !dia) return null;
+      if (sys > 180 || dia > 120) {
+        return { label: "วิกฤตความดันโลหิตสูง", cls: "tag-crit" };
+      }
+      if (sys >= 140 || dia >= 90) {
+        return { label: "ความดันโลหิตสูง ระดับ 2", cls: "tag-high" };
+      }
+      if ((sys >= 130 && sys <= 139) || (dia >= 80 && dia <= 89)) {
+        return { label: "ความดันโลหิตสูง ระดับ 1", cls: "tag-warn" };
+      }
+      if (sys >= 120 && sys <= 129 && dia < 80) {
+        return { label: "ค่อนข้างสูง / กลุ่มเสี่ยง", cls: "tag-warn" };
+      }
+      return { label: "ระดับปกติ", cls: "tag-ok" };
+    }
+
+    function updateLivePreview() {
+      const s = Number(sysInput.value);
+      const d = Number(diaInput.value);
+      const info = classifyBP(s, d);
+      if (!info) {
+        liveResult.textContent = "กรอกค่าตัวบนและตัวล่างเพื่อดูผลการแปลผลเบื้องต้น";
+        return;
+      }
+      liveResult.textContent = ผลการแปลผลเบื้องต้น: ${info.label};
+    }
+
+    sysInput.addEventListener("input", updateLivePreview);
+    diaInput.addEventListener("input", updateLivePreview);
+
+    function getRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function addRecord() {
+      const sys = Number(sysInput.value);
+      const dia = Number(diaInput.value);
+      const pul = Number(pulInput.value) || 0;
+      const period = periodInput.value;
+      const note = noteInput.value.trim();
+
+      if (!sys || !dia) {
+        alert("กรุณากรอกค่าความดันตัวบนและตัวล่างให้ครบครับ");
+        return;
+      }
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("th-TH", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+
+      const records = getRecords();
+      records.unshift({
+        id: Date.now(),
+        dateStr,
+        sys,
+        dia,
+        pul,
+        period,
+        note
+      });
+
+      saveRecords(records);
+      sysInput.value = "";
+      diaInput.value = "";
+      pulInput.value = "";
+      noteInput.value = "";
+      updateLivePreview();
+      render();
+    }
+
+    function deleteRecord(id) {
+      const next = getRecords().filter(item => item.id !== id);
+      saveRecords(next);
+      render();
+    }
+
+    function render() {
+      const records = getRecords();
+
+      if (records.length === 0) {
+        document.getElementById("avgSys").textContent = "-";
+        document.getElementById("avgDia").textContent = "-";
+        document.getElementById("avgPul").textContent = "-";
+        historyList.innerHTML = <p class="meta">ยังไม่มีข้อมูลที่บันทึก ลองกรอกค่าด้านบนได้เลยครับ</p>;
+        return;
+      }
+
+      const avgS = Math.round(records.reduce((acc, r) => acc + r.sys, 0) / records.length);
+      const avgD = Math.round(records.reduce((acc, r) => acc + r.dia, 0) / records.length);
+      const pulItems = records.filter(r => r.pul > 0);
+      const avgP = pulItems.length
+        ? Math.round(pulItems.reduce((acc, r) => acc + r.pul, 0) / pulItems.length)
+        : "-";
+
+      document.getElementById("avgSys").textContent = avgS;
+      document.getElementById("avgDia").textContent = avgD;
+      document.getElementById("avgPul").textContent = avgP;
+
+      historyList.innerHTML = records.map(r => {
+        const info = classifyBP(r.sys, r.dia) || { label: "ปกติ", cls: "tag-ok" };
+        return `
+          <div class="history-item">
+            <div>
+              <div class="bp-num">${r.sys} / ${r.dia} <span style="font-size:0.8rem;font-weight:400;color:#64748b;">mmHg</span></div>
+              <div class="meta">${r.dateStr} • ${r.period}${r.pul ?  • ชีพจร ${r.pul} bpm : ""}</div>
+              ${r.note ? <div class="meta">หมายเหตุ: ${r.note}</div> : ""}
+              <button class="del-btn" onclick="deleteRecord(${r.id})">ลบรายการ</button>
+            </div>
+            <span class="tag ${info.cls}">${info.label}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
